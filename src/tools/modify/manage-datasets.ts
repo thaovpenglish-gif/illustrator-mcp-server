@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { executeJsx } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
 import { coerceBoolean, DESTRUCTIVE_ANNOTATIONS } from './shared.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 /**
  * manage_datasets — 変数・データセットの一覧・適用・作成・インポート/エクスポート
@@ -385,7 +386,14 @@ export function register(server: McpServer): void {
       // 直接の contents 代入はないが同じ待機に入る可能性がある（未検証のため安全側に倒す）。
       // 背面だと 1 件あたり 240 秒待たされる（実測）
       const writesText = params.action === 'import_csv' || params.action === 'apply_dataset';
-      const result = await executeJsx(jsxCode, params, { activate: writesText });
+      // file_path is read (import / import_csv) or written (export): it must be inside the allowed folders
+      const resolvedParams = { ...params };
+      if (resolvedParams.file_path !== undefined) {
+        const allowed = checkAllowedPath(resolvedParams.file_path, 'file_path');
+        if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
+        resolvedParams.file_path = allowed.path;
+      }
+      const result = await executeJsx(jsxCode, resolvedParams, { activate: writesText });
       return formatToolResult(result);
     },
   );

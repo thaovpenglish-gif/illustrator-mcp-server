@@ -20,8 +20,8 @@ We will acknowledge your report within 7 days and aim to release a fix promptly.
 
 This MCP server executes ExtendScript code inside Adobe Illustrator via `osascript` (macOS) or PowerShell COM automation (Windows). Key security considerations:
 
-- **File system access**: The server reads/writes temporary files and can export to user-specified paths
-- **Network access**: The only request the server makes is a version check against the npm registry at startup (`https://registry.npmjs.org/illustrator-mcp-server/latest`). It sends no document or personal data, failures are ignored, and `ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1` disables it
+- **File system access**: The server reads/writes its own temporary files. Tool paths (open, place, import, save, export) are limited to the folders in `ILLUSTRATOR_MCP_ALLOWED_DIRS` (default: ~/Documents, ~/Desktop, ~/Downloads, ~/Pictures); see HARDENING.md
+- **Network access**: The only request the server can make is an opt-in version check against the npm registry at startup (`https://registry.npmjs.org/illustrator-mcp-server/latest`), enabled only with `ILLUSTRATOR_MCP_UPDATE_CHECK=1`. It sends no document or personal data, failures are ignored, and the returned version must be a plain semver string
 - **Local only**: Designed to run locally via stdio transport, not over a network
 
 ## Dependency Update PR Safety (Dependabot)

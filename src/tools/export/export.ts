@@ -5,7 +5,8 @@ import { basename } from 'node:path';
 import { executeJsxHeavy } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
 import { DESTRUCTIVE_ANNOTATIONS, coerceBoolean } from '../modify/shared.js';
-import { checkAbsoluteOutputPath, normalizeOutputExtension, resolveOutputPath } from '../../utils/output-path.js';
+import { checkAbsoluteOutputPath, normalizeOutputExtension } from '../../utils/output-path.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 /** dpi × scale の上限。エージェントの数値ミスで巨大画像を生成しないためのガード */
 export const MAX_EFFECTIVE_DPI = 2400;
@@ -561,7 +562,11 @@ export function register(server: McpServer): void {
           if (normalized.error !== undefined) return formatToolResult({ error: true, message: normalized.error });
           resolvedParams.output_path = normalized.path;
         }
-        resolvedParams.output_path = resolveOutputPath(resolvedParams.output_path);
+        // Must be inside the allowed folders ("artboard:all" writes siblings in the same directory).
+        // The returned path is already resolved through symlinks
+        const allowed = checkAllowedPath(resolvedParams.output_path, 'output_path');
+        if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
+        resolvedParams.output_path = allowed.path;
       }
       const result = await executeJsxHeavy(exportPathHelpersJsx + jsxCode, resolvedParams);
 

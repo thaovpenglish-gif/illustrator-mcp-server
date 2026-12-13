@@ -86,6 +86,28 @@ describe('extract_design_tokens', () => {
     expect(textOf(rel)).toContain('absolute path');
   });
 
+  it('refuses an output_path outside ILLUSTRATOR_MCP_ALLOWED_DIRS and writes nothing', async () => {
+    mockExecuteJsx.mockResolvedValue(emptyTokens);
+    const saved = process.env.ILLUSTRATOR_MCP_ALLOWED_DIRS;
+    const allowedDir = path.join(tmpDir, 'allowed');
+    fsSync.mkdirSync(allowedDir, { recursive: true });
+    process.env.ILLUSTRATOR_MCP_ALLOWED_DIRS = allowedDir;
+    try {
+      const outsideFile = path.join(tmpDir, 'outside.css');
+      const res = await tokens({ format: 'css', output_path: outsideFile });
+      expect(res.isError).toBe(true);
+      expect(textOf(res)).toContain('ILLUSTRATOR_MCP_ALLOWED_DIRS');
+      expect(fsSync.existsSync(outsideFile)).toBe(false);
+
+      const ok = await tokens({ format: 'css', output_path: path.join(allowedDir, 'in.css') });
+      expect(ok.isError).toBeUndefined();
+      expect(fsSync.existsSync(path.join(allowedDir, 'in.css'))).toBe(true);
+    } finally {
+      if (saved === undefined) delete process.env.ILLUSTRATOR_MCP_ALLOWED_DIRS;
+      else process.env.ILLUSTRATOR_MCP_ALLOWED_DIRS = saved;
+    }
+  });
+
   it('文字属性を読めなかったフレームがあれば、欠けたトークンをファイルに書かず isError で返す', async () => {
     const textReadFailures = { count: 1, items: [{ uuid: 'u1', what: 'typography', message: 'MRAP' }], note: 'n' };
     mockExecuteJsx.mockResolvedValue({ ...emptyTokens, success: false, textReadFailures });

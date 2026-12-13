@@ -5,7 +5,8 @@ import { executeJsxHeavy } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
 import { DESTRUCTIVE_ANNOTATIONS, coerceBoolean } from '../modify/shared.js';
 import { CROP_MARKS_JSX } from '../crop-marks-shared.js';
-import { checkAbsoluteOutputPath, normalizeOutputExtension, resolveOutputPath } from '../../utils/output-path.js';
+import { checkAbsoluteOutputPath, normalizeOutputExtension } from '../../utils/output-path.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 function requiresMenuCommandActivation(params: {
   options?: { marks_style?: string; trim_marks?: boolean };
@@ -343,8 +344,11 @@ export function register(server: McpServer): void {
         // saveAs() の拡張子の扱いは未確認。書き込み確認のパスとずれないよう .pdf に揃える
         const normalized = normalizeOutputExtension(resolvedParams.output_path, 'pdf', 'output_path');
         if (normalized.error !== undefined) return formatToolResult({ error: true, message: normalized.error });
-        // シンボリックリンク経由のディレクトリ（macOS の /tmp 等）は実パスに解決してから渡す
-        resolvedParams.output_path = resolveOutputPath(normalized.path);
+        // Must be inside the allowed folders. The returned path is already resolved through symlinks
+        // (macOS /tmp etc.), which Illustrator needs
+        const allowed = checkAllowedPath(normalized.path, 'output_path');
+        if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
+        resolvedParams.output_path = allowed.path;
         // 既存ファイルは明示的に許可されたときだけ置き換える（export / save_as と同じ扱い）。文書に触れる前に止める
         if (existsSync(resolvedParams.output_path) && params.overwrite !== true) {
           return formatToolResult({

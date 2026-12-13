@@ -4,6 +4,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { executeJsx } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 import { DESTRUCTIVE_ANNOTATIONS, coerceBoolean } from '../modify/shared.js';
 import { colorToRGB } from './check-contrast.js';
 /**
@@ -350,9 +351,11 @@ export function register(server: McpServer): void {
         if (!path.isAbsolute(params.output_path)) {
           return fail(`output_path must be an absolute path: ${params.output_path}`);
         }
+        const allowed = checkAllowedPath(params.output_path, 'output_path');
+        if (allowed.error !== undefined) return fail(allowed.error);
         try {
           // 既定では既存ファイルを上書きしない（'wx' は存在すれば EEXIST で失敗する）
-          await fs.writeFile(params.output_path, output, { encoding: 'utf-8', flag: params.overwrite ? 'w' : 'wx' });
+          await fs.writeFile(allowed.path, output, { encoding: 'utf-8', flag: params.overwrite ? 'w' : 'wx' });
         } catch (err) {
           if ((err as NodeJS.ErrnoException).code === 'EEXIST') {
             return fail(`File already exists: ${params.output_path}. Set overwrite: true to replace it.`);

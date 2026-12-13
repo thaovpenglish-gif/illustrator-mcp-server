@@ -8,15 +8,15 @@ illustrator-mcp-server（以下「本サーバー」）は、お使いのコン�
 
 ## Data collection / 収集するデータ
 
-The server does not collect, transmit, or sell any personal data. It has no telemetry, analytics, or crash reporting. Its only network connection is the update check described below.
+The server does not collect, transmit, or sell any personal data. It has no telemetry, analytics, or crash reporting. Its only possible network connection is the opt-in update check described below.
 
-本サーバーは個人データを収集・送信・販売しません。テレメトリー、アクセス解析、クラッシュレポートの仕組みはありません。本サーバー自身が行うネットワーク通信は、下記の更新確認だけです。
+本サーバーは個人データを収集・送信・販売しません。テレメトリー、アクセス解析、クラッシュレポートの仕組みはありません。本サーバー自身が行いうるネットワーク通信は、下記の更新確認（既定では無効）だけです。
 
 ## Update check / 更新の確認
 
-Once per start, the server asks the public npm registry (`https://registry.npmjs.org/illustrator-mcp-server/latest`) for the latest version number, so it can tell you when an update is available. The request contains no personal data and no document data; like any web request, the registry sees your IP address. If the check fails (for example, when you are offline), it is silently skipped. To turn it off, set the environment variable `ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1`.
+In this fork the check is off by default and runs only when `ILLUSTRATOR_MCP_UPDATE_CHECK=1` is set. When enabled, once per start, the server asks the public npm registry (`https://registry.npmjs.org/illustrator-mcp-server/latest`) for the latest version number, so it can tell you when an update is available. The request contains no personal data and no document data; like any web request, the registry sees your IP address. If the check fails (for example, when you are offline), it is silently skipped. `ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1` always keeps it off.
 
-本サーバーは起動のたびに一度だけ、公開されている npm レジストリ（`https://registry.npmjs.org/illustrator-mcp-server/latest`）に最新の版番号を問い合わせ、更新があればお知らせします。問い合わせに個人データやドキュメントのデータは含まれません（通常の Web 通信と同じく、レジストリには IP アドレスが伝わります）。オフラインなどで失敗した場合は何もせずに続行します。無効にするには環境変数 `ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1` を設定してください。
+このフォークでは更新確認は既定で無効で、環境変数 `ILLUSTRATOR_MCP_UPDATE_CHECK=1` を設定したときだけ行います。有効にすると、起動のたびに一度だけ、公開されている npm レジストリ（`https://registry.npmjs.org/illustrator-mcp-server/latest`）に最新の版番号を問い合わせ、更新があればお知らせします。問い合わせに個人データやドキュメントのデータは含まれません（通常の Web 通信と同じく、レジストリには IP アドレスが伝わります）。オフラインなどで失敗した場合は何もせずに続行します。`ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1` を設定すると常に無効になります。
 
 ## How data is used and stored / データの利用と保存
 

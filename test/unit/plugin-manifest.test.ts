@@ -12,6 +12,13 @@ describe('Claude Code プラグイン', () => {
     expect(readJson('plugins/ie3-design-bridge/.claude-plugin/plugin.json').version).toBe(readJson('package.json').version);
   });
 
+  it('.mcp.json pins an exact server version (never @latest or an unpinned name)', () => {
+    const args: string[] = readJson('plugins/ie3-design-bridge/.mcp.json').mcpServers.illustrator.args;
+    const spec = args.find((a) => a.startsWith('illustrator-mcp-server'));
+    expect(spec).toMatch(/^illustrator-mcp-server@\d+\.\d+\.\d+$/);
+    expect(args.join(' ')).not.toContain('@latest');
+  });
+
   it('marketplace.json がプラグインのディレクトリを指している', () => {
     const market = readJson('.claude-plugin/marketplace.json');
     expect(market.plugins.map((p: { source: string }) => p.source)).toContain('./plugins/ie3-design-bridge');

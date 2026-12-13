@@ -159,7 +159,9 @@ If you have multiple versions of Illustrator installed, you can tell Claude whic
 |---|---|---|
 | `ILLUSTRATOR_MCP_TIMEOUT_NORMAL` | `30000` | Timeout in milliseconds for normal tools |
 | `ILLUSTRATOR_MCP_TIMEOUT_HEAVY` | `60000` | Timeout in milliseconds for heavy tools (placing or importing files, export, preflight, style guides and color chips, size variations) |
-| `ILLUSTRATOR_MCP_NO_UPDATE_CHECK` | unset | Set to `1` to skip the startup check against npm. When a newer version exists, the first tool response says so and explains how to update. |
+| `ILLUSTRATOR_MCP_UPDATE_CHECK` | unset (off) | This fork: set to `1` to turn on the startup check against npm (off by default). When a newer version exists, the first tool response says so. See [HARDENING.md](HARDENING.md). |
+| `ILLUSTRATOR_MCP_NO_UPDATE_CHECK` | unset | Set to `1` to force the update check off, even when `ILLUSTRATOR_MCP_UPDATE_CHECK=1`. |
+| `ILLUSTRATOR_MCP_ALLOWED_DIRS` | `~/Documents:~/Desktop:~/Downloads:~/Pictures` | This fork: colon-separated absolute folders that tools may open, place, import, save or export to. Paths outside them are refused. See [HARDENING.md](HARDENING.md). |
 
 Raise these when a single call needs longer than the default: importing a large SVG with `import_svg_as_editable` (100+ objects), or running `get_document_structure` / `export_pdf` on a big document.
 

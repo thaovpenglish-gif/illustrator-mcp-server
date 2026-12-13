@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { executeJsx } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
 import { DESTRUCTIVE_ANNOTATIONS, coerceBoolean } from './shared.js';
-import { checkAbsoluteOutputPath, resolveOutputPath } from '../../utils/output-path.js';
+import { checkAbsoluteOutputPath } from '../../utils/output-path.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 /**
  * save_document — ドキュメントの上書き保存・別名保存
@@ -103,8 +104,11 @@ export function register(server: McpServer): void {
       if (resolvedParams.mode === 'save_as' && resolvedParams.path !== undefined) {
         const pathError = checkAbsoluteOutputPath(resolvedParams.path, 'path');
         if (pathError) return formatToolResult({ error: true, message: pathError });
-        // シンボリックリンク経由のディレクトリ（macOS の /tmp 等）は実パスに解決してから渡す
-        resolvedParams.path = resolveOutputPath(resolvedParams.path);
+        // Must be inside the allowed folders. The returned path is already resolved through symlinks
+        // (Illustrator cannot always write through a symlinked directory such as macOS /tmp)
+        const allowed = checkAllowedPath(resolvedParams.path, 'path');
+        if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
+        resolvedParams.path = allowed.path;
       }
       const result = await executeJsx(jsxCode, resolvedParams);
       return formatToolResult(result);

@@ -4,6 +4,7 @@ import { executeJsx } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
 import { invalidateAutoDetectCache } from '../session.js';
 import { WRITE_ANNOTATIONS } from './shared.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 /**
  * open_document — ファイルパスからドキュメントを開く
@@ -74,7 +75,10 @@ export function register(server: McpServer): void {
       annotations: WRITE_ANNOTATIONS,
     },
     async (params) => {
-      const result = await executeJsx(jsxCode, params);
+      // Only files inside the allowed folders may be opened (see src/utils/path-policy.ts)
+      const allowed = checkAllowedPath(params.path, 'path');
+      if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
+      const result = await executeJsx(jsxCode, { ...params, path: allowed.path });
       invalidateAutoDetectCache();
       return formatToolResult(result);
     },

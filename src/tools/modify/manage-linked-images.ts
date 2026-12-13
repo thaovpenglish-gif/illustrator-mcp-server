@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { executeJsx } from '../../executor/jsx-runner.js';
 import { formatToolResult } from '../tool-executor.js';
 import { DESTRUCTIVE_ANNOTATIONS } from './shared.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 /**
  * manage_linked_images — リンク画像の差し替え・埋め込み
@@ -108,7 +109,13 @@ export function register(server: McpServer): void {
       annotations: DESTRUCTIVE_ANNOTATIONS,
     },
     async (params) => {
-      const result = await executeJsx(jsxCode, params);
+      const resolvedParams = { ...params };
+      if (resolvedParams.new_path !== undefined) {
+        const allowed = checkAllowedPath(resolvedParams.new_path, 'new_path');
+        if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
+        resolvedParams.new_path = allowed.path;
+      }
+      const result = await executeJsx(jsxCode, resolvedParams);
       return formatToolResult(result);
     },
   );

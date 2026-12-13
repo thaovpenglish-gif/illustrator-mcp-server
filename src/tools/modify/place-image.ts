@@ -1,8 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { executeToolJsx } from '../tool-executor.js';
+import { executeToolJsx, formatToolResult } from '../tool-executor.js';
 import { coordinateSystemSchema } from '../session.js';
 import { WRITE_ANNOTATIONS } from './shared.js';
+import { checkAllowedPath } from '../../utils/path-policy.js';
 
 /**
  * place_image — 画像の配置（リンク/埋め込み）
@@ -131,8 +132,10 @@ export function register(server: McpServer): void {
       annotations: WRITE_ANNOTATIONS,
     },
     async (params) => {
+      const allowed = checkAllowedPath(params.file_path, 'file_path');
+      if (allowed.error !== undefined) return formatToolResult({ error: true, message: allowed.error });
       // 大きな画像のリンク・埋め込みは 30 秒を超えうるため heavy
-      return executeToolJsx(jsxCode, params, { heavy: true, resolveCoordinate: true });
+      return executeToolJsx(jsxCode, { ...params, file_path: allowed.path }, { heavy: true, resolveCoordinate: true });
     },
   );
 }

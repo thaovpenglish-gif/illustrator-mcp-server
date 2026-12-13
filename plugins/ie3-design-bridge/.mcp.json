@@ -2,7 +2,7 @@
   "mcpServers": {
     "illustrator": {
       "command": "npx",
-      "args": ["-y", "illustrator-mcp-server@latest"]
+      "args": ["-y", "illustrator-mcp-server@1.14.0"]
     }
   }
 }

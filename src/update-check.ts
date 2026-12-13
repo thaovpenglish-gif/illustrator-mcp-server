@@ -6,7 +6,10 @@
  * 古ければ最初のツール応答に一度だけ知らせを添える。
  *
  * - 通信に失敗しても黙って何もしない（オフラインでもツールは普段どおり動く）
- * - `ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1` で無効化できる
+ * - Hardened fork: OFF by default. Runs only when `ILLUSTRATOR_MCP_UPDATE_CHECK=1`;
+ *   `ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1` still forces it off
+ * - The registry's version string is accepted only if the whole string is a plain semver
+ *   (it is pasted into a notice the model reads, so nothing else may get through)
  * - 起動時の initialize には間に合わないため、server の instructions ではなくツール応答に載せる
  */
 
@@ -15,6 +18,13 @@ const RELEASES_URL = 'https://github.com/ie3jp/illustrator-mcp-server/releases/l
 const FETCH_TIMEOUT_MS = 3000;
 
 let pendingNotice: string | null = null;
+
+/** Full-string semver (optional prerelease). Anything else from the registry is ignored */
+const STRICT_SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+
+export function isStrictSemver(version: unknown): version is string {
+  return typeof version === 'string' && version.length <= 64 && STRICT_SEMVER.test(version);
+}
 
 /** "1.13.0" / "v1.13.0" / "1.13.0-beta.1" を [1, 13, 0] にする。読めなければ null */
 function parseCore(version: string): [number, number, number] | null {
@@ -38,15 +48,23 @@ export function buildUpdateNotice(latest: string, current: string): string {
   return [
     `[illustrator-mcp-server] Update available: ${latest} (running ${current}). Please tell the user:`,
     `- Installed via the .mcpb extension: download the new .mcpb from ${RELEASES_URL} and install it again.`,
-    '- Installed via npx: use `npx -y illustrator-mcp-server@latest` in the MCP config. Without `@latest`, npx keeps reusing the version it cached first. Then restart the client.',
-    '- Installed as the Claude Code plugin: restart Claude Code (the plugin already uses @latest).',
-    'Set ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1 to turn this check off.',
+    '- Installed from source (this hardened fork): review the new upstream release, then pull, `npm ci --ignore-scripts` and `npm run build`. Then restart the client.',
+    '- Installed via npx or the Claude Code plugin: change the pinned version in the MCP config (e.g. `illustrator-mcp-server@' + latest + '`) after reviewing it, then restart the client.',
+    'Unset ILLUSTRATOR_MCP_UPDATE_CHECK (or set ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1) to turn this check off.',
   ].join('\n');
 }
 
-export function isUpdateCheckDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const v = env['ILLUSTRATOR_MCP_NO_UPDATE_CHECK'];
+function isTruthyEnv(v: string | undefined): boolean {
   return v !== undefined && v !== '' && v !== '0' && v.toLowerCase() !== 'false';
+}
+
+/**
+ * The check is off unless ILLUSTRATOR_MCP_UPDATE_CHECK is truthy (e.g. 1).
+ * ILLUSTRATOR_MCP_NO_UPDATE_CHECK=1 always wins and keeps it off.
+ */
+export function isUpdateCheckDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (isTruthyEnv(env['ILLUSTRATOR_MCP_NO_UPDATE_CHECK'])) return true;
+  return !isTruthyEnv(env['ILLUSTRATOR_MCP_UPDATE_CHECK']);
 }
 
 type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
@@ -69,7 +87,7 @@ export async function checkForUpdate(
     const res = await fetchImpl(LATEST_URL, { signal: AbortSignal.timeout(options.timeoutMs ?? FETCH_TIMEOUT_MS) });
     if (!res.ok) return null;
     const body = (await res.json()) as { version?: unknown };
-    if (typeof body.version !== 'string' || !isNewerVersion(body.version, currentVersion)) return null;
+    if (!isStrictSemver(body.version) || !isNewerVersion(body.version, currentVersion)) return null;
     pendingNotice = buildUpdateNotice(body.version, currentVersion);
     console.error(pendingNotice);
     return pendingNotice;
